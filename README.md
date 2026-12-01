@@ -54,7 +54,7 @@ Follow the step below to install `dwall` on your system -
 
 + Clone this repository -
 ```
-$ git clone https://github.com/adi1090x/dynamic-wallpaper.git
+$ git clone https://github.com/eyeaxamsterdam/dynamic-wallpaper
 ```
 
 + Change to cloned directory and run `install.sh` -
