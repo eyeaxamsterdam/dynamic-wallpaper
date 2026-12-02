@@ -22,6 +22,11 @@ WHITEBG="$(printf '\033[47m')"    BLACKBG="$(printf '\033[40m')"
 DIR="/usr/share/dynamic-wallpaper/images"
 HOUR=`date +%k`
 
+## Detect COSMIC (env var in a session; running cosmic-bg under cron)
+if [[ "$XDG_CURRENT_DESKTOP" == *COSMIC* ]] || pgrep -u "$(id -u)" -x cosmic-bg &>/dev/null; then
+	COSMIC=true
+fi
+
 ## Wordsplit in ZSH
 set -o shwordsplit 2>/dev/null
 
@@ -48,7 +53,11 @@ trap exit_on_signal_SIGTERM SIGTERM
 
 ## Prerequisite
 Prerequisite() { 
-    dependencies=(feh xrandr crontab)
+    if [[ -n "$COSMIC" ]]; then
+        dependencies=(crontab)
+    else
+        dependencies=(feh xrandr crontab)
+    fi
     for dependency in "${dependencies[@]}"; do
         type -p "$dependency" &>/dev/null || {
             echo -e ${RED}"[!] ERROR: Could not find ${GREEN}'${dependency}'${RED}, is it installed?" >&2
@@ -59,7 +68,6 @@ Prerequisite() {
 
 ## Usage
 usage() {
-	clear
     cat <<- EOF
 		${RED}╺┳┓╻ ╻┏┓╻┏━┓┏┳┓╻┏━╸   ${GREEN}╻ ╻┏━┓╻  ╻  ┏━┓┏━┓┏━┓┏━╸┏━┓
 		${RED} ┃┃┗┳┛┃┗┫┣━┫┃┃┃┃┃     ${GREEN}┃╻┃┣━┫┃  ┃  ┣━┛┣━┫┣━┛┣╸ ┣┳┛
@@ -117,10 +125,24 @@ set_gnome() {
 	gsettings set org.gnome.desktop.screensaver picture-uri "file:///$1"
 }
 
+## Set wallpaper in COSMIC
+## COSMIC keeps separate wallpaper configs for dark and light mode; update both.
+## Files are rewritten in place so cosmic-bg's watcher picks up the change live.
+set_cosmic() {
+	local cfg new
+	for cfg in "$HOME/.config/cosmic/com.system76.CosmicBackground."{Dark,Light}"/v1/all"; do
+		[[ -f "$cfg" ]] || continue
+		new=$(sed "s|^\(\s*source:\s*\).*|\1Path(\"$1\"),|" "$cfg")
+		printf '%s\n' "$new" > "$cfg"
+	done
+}
+
 ## Choose wallpaper setter
 case "$OSTYPE" in
 	linux*)
-			if [[ "$XDG_SESSION_TYPE" == 'x11' ]]; then
+			if [[ -n "$COSMIC" ]]; then
+				SETTER=set_cosmic
+			elif [[ "$XDG_SESSION_TYPE" == 'x11' ]]; then
 				if [[ "$DESKTOP_SESSION" =~ ^(MATE|Mate|mate)$ ]]; then
 					SETTER="gsettings set org.mate.background picture-filename"
 				elif [[ "$DESKTOP_SESSION" =~ ^(Xfce Session|xfce session|XFCE|xfce|Xubuntu|xubuntu)$ ]]; then
@@ -146,7 +168,9 @@ esac
 
 ## Display Info
 display_info() {
-	if [[ "$XDG_SESSION_TYPE" == 'x11' ]]; then
+	if [[ -n "$COSMIC" ]]; then
+		echo -e ${ORANGE}"[*] Setting wallpaper in ${GREEN}COSMIC${ORANGE} session, using : ${MAGENTA}$SETTER"
+	elif [[ "$XDG_SESSION_TYPE" == 'x11' ]]; then
 		echo -e ${ORANGE}"[*] Setting wallpaper in ${GREEN}$XDG_SESSION_TYPE ($DESKTOP_SESSION)${ORANGE} session, using : ${MAGENTA}$SETTER"
 	elif [[ "$XDG_SESSION_TYPE" == 'wayland' ]]; then
 		if [[ ! `pidof oguri` ]]; then

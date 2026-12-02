@@ -25,7 +25,7 @@
 + Tested on :
   - **`Window Managers`** : Works on all window managers (tested on all WMs Archcraft have)
   - **`Wayland Compositors`** : `sway`, `wayfire`, `river`, `newm`, `hyprland`
-  - **`Desktop Environments`** : `KDE`, `Pantheon`, `Gnome`, `Deepin`, `Cinnamon`, `XFCE`, `LXDE`, `MATE`, `Zorin`, `Budgie`
+  - **`Desktop Environments`** : `KDE`, `Pantheon`, `Gnome`, `Deepin`, `Cinnamon`, `XFCE`, `LXDE`, `MATE`, `Zorin`, `Budgie`, `COSMIC`
 
 ### Dependencies
 
@@ -151,6 +151,15 @@ $ crontab -r
 $ crontab -e
 0 * * * * env PATH=/usr/local/bin:/usr/bin DISPLAY=:0 DESKTOP_SESSION=Openbox DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1000/bus" /usr/bin/dwall -s bitday
 ```
+
+### COSMIC desktop (Pop!_OS)
+
+`dwall` detects COSMIC automatically and writes the wallpaper straight into COSMIC's background config, so `feh` and `xrandr` are not needed. The cron job also needs no `DISPLAY` or `DBUS_SESSION_BUS_ADDRESS`:
+```bash
+$ crontab -e
+0 * * * * /usr/bin/dwall -s forest
+```
+> COSMIC keeps separate wallpapers for dark and light mode; `dwall` sets both. Switching themes in COSMIC Settings may reset the wallpaper until the next hourly run.
 
 ### How to add own wallpapers
 
